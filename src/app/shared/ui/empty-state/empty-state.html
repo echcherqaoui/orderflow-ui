@@ -1,0 +1,14 @@
+<div
+  class="rounded-3xl border border-slate-200/70 bg-white px-6 py-16 text-center shadow-sm sm:py-20"
+>
+  <div class="flex flex-col items-center">
+    <div
+      class="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm"
+    >
+      <app-icon [name]="icon()" [strokeWidth]="1.5" class="size-8" />
+    </div>
+    <h2 class="mt-6 text-xl font-bold tracking-tight text-slate-900">{{ title() }}</h2>
+    <p class="mt-2 max-w-sm text-sm text-slate-500">{{ message() }}</p>
+    <ng-content />
+  </div>
+</div>

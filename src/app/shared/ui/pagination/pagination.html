@@ -1,0 +1,36 @@
+<!-- pagination.html -->
+<nav aria-label="Pagination" class="mt-8 flex items-center justify-center gap-2">
+  <button
+    type="button"
+    (click)="go(page() - 1)"
+    [disabled]="isFirst()"
+    class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+  >
+    Previous
+  </button>
+
+  @for (p of pages(); track p) {
+    <button
+      type="button"
+      (click)="go(p)"
+      [attr.aria-current]="p === page() ? 'page' : null"
+      class="size-9 rounded-xl text-sm font-medium transition"
+      [class]="
+        p === page()
+          ? 'bg-indigo-600 text-white shadow-sm'
+          : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+      "
+    >
+      {{ p + 1 }}
+    </button>
+  }
+
+  <button
+    type="button"
+    (click)="go(page() + 1)"
+    [disabled]="isLast()"
+    class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+  >
+    Next
+  </button>
+</nav>
