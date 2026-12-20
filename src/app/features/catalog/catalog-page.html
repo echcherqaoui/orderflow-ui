@@ -1,0 +1,38 @@
+<main class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+  <app-page-header icon="grid" eyebrow="Orderflow" section="Browse" title="Catalog">
+    <app-cart-link [count]="cart.count()" />
+  </app-page-header>
+
+  @if (catalog.isLoading() && catalog.items().length === 0) {
+    <div
+      role="status"
+      aria-label="Loading items"
+      class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+    >
+      @for (_ of skeletons(); track $index) {
+        <app-item-skeleton />
+      }
+    </div>
+  } @else if (catalog.error()) {
+    <app-error-alert
+      title="Unable to load catalog"
+      message="Items could not be loaded. Check your connection and try again."
+      (retry)="catalog.reload()"
+    />
+  } @else if (catalog.items().length === 0) {
+    <app-empty-state
+      icon="cube"
+      title="No items yet"
+      message="New catalog items will appear here once published."
+    />
+  } @else {
+    <app-item-grid [items]="catalog.items()" (add)="cart.add($event)" />
+    @if (catalog.totalPages() > 1) {
+      <app-pagination
+        [page]="catalog.page()"
+        [totalPages]="catalog.totalPages()"
+        (pageChange)="catalog.goTo($event)"
+      />
+    }
+  }
+</main>
