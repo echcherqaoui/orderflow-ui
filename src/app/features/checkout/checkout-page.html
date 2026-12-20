@@ -1,0 +1,46 @@
+<main class="mx-auto max-w-xl px-4 py-10 sm:px-6">
+  <app-page-header icon="lock" eyebrow="Orderflow" section="Step 3 of 3" title="Checkout">
+    <app-link-button to="/cart" variant="secondary" class="max-sm:self-start">
+      Back to cart
+    </app-link-button>
+  </app-page-header>
+
+  @if (stream.status()) {
+    <app-order-status-card
+      [label]="statusLabel()"
+      [error]="stream.error()"
+      [detail]="stream.detail()"
+    >
+      @if (stream.orderId(); as id) {
+        <app-detail-row label="Order"
+          ><span class="font-mono">#{{ id }}</span></app-detail-row
+        >
+      }
+      @if (stream.expiresAt(); as expiresAt) {
+        <app-detail-row label="Expires"
+          ><app-expiry-countdown [expiresAt]="expiresAt"
+        /></app-detail-row>
+      }
+      @if (stream.clientSecret()) {
+        <app-detail-row label="Payment"><app-status-dot /> Ready to confirm</app-detail-row>
+      }
+      <app-detail-row label="Live updates">
+        <app-status-dot [tone]="stream.connectionLost() ? 'warn' : 'ok'" />
+        {{ stream.connectionLost() ? 'Disconnected' : 'Connected' }}
+      </app-detail-row>
+    </app-order-status-card>
+  } @else {
+    <div class="space-y-4">
+      <app-order-summary [items]="cart.items()" [totalCents]="cart.totalCents()" />
+      <div class="my-4">
+        <app-place-order
+          [email]="email()"
+          [submitting]="stream.submitting()"
+          [disabled]="!canSubmit()"
+          [error]="stream.error()"
+          (placeOrder)="submit()"
+        />
+      </div>
+    </div>
+  }
+</main>
