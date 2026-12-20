@@ -1,0 +1,35 @@
+<form (submit)="submit($event)" class="space-y-5" novalidate>
+  <div class="space-y-1.5">
+    <h1 class="text-2xl font-semibold tracking-tight text-neutral-900">Enter your email</h1>
+    <p class="text-sm text-neutral-500">We'll use it to find your cart and orders.</p>
+  </div>
+
+  <div>
+    <label for="email" class="sr-only">Email</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="email"
+      placeholder="you@example.com"
+      [formControl]="email"
+      [attr.aria-invalid]="email.touched && email.invalid"
+      aria-describedby="email-error"
+      class="block w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 transition focus:outline-none focus:ring-2"
+      [class]="
+        email.touched && email.invalid
+          ? 'border-red-400 focus:ring-red-500/20'
+          : 'border-neutral-300 focus:ring-neutral-900/20'
+      "
+    />
+    @if (email.touched && email.invalid) {
+      <p id="email-error" class="mt-1.5 text-sm text-red-600">Enter a valid email address.</p>
+    }
+  </div>
+
+  <button
+    type="submit"
+    class="inline-flex w-full items-center justify-center rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/30 focus-visible:ring-offset-2"
+  >
+    Continue
+  </button>
+</form>
