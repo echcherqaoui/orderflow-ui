@@ -1,0 +1,24 @@
+<header class="sticky top-0 z-30 border-b border-neutral-200 bg-white/85 backdrop-blur">
+  <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <a
+      routerLink="/"
+      class="flex items-center gap-2 rounded-lg font-semibold tracking-tight text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
+    >
+      <span class="grid h-7 w-7 place-items-center rounded-lg bg-neutral-900 text-[11px] font-bold text-white">OF</span>
+      <span>OrderFlow</span>
+    </a>
+
+    <nav class="flex items-center gap-1">
+      @if (store.email(); as email) {
+        <span class="hidden max-w-44 truncate px-2 text-sm text-neutral-500 sm:block" [title]="email">{{ email }}</span>
+        <button
+          type="button"
+          (click)="logout()"
+          class="rounded-lg px-3 py-1.5 text-sm font-medium text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/20"
+        >
+          Switch user
+        </button>
+      }
+    </nav>
+  </div>
+</header>
