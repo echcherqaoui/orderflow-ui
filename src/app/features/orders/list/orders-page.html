@@ -1,0 +1,38 @@
+<main class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+  <app-page-header icon="cube" eyebrow="Orderflow" section="History" title="My orders">
+    <app-link-button to="/" variant="secondary" class="max-sm:self-start">
+      Continue shopping
+    </app-link-button>
+  </app-page-header>
+
+  @if (orders.isLoading() && orders.orders().length === 0) {
+    <div aria-busy="true" aria-live="polite">
+      <p class="sr-only" role="status">Loading your orders…</p>
+      <ul class="space-y-3" aria-hidden="true">
+        @for (_ of skeletons; track $index) {
+          <li><app-order-skeleton /></li>
+        }
+      </ul>
+    </div>
+  } @else if (orders.error()) {
+    <app-error-alert
+      title="Unable to load orders"
+      message="Your orders could not be loaded. Try again."
+      (retry)="orders.reload()"
+    />
+  } @else if (orders.orders().length === 0) {
+    <app-empty-state icon="cart" title="No orders yet" message="Orders you place will appear here.">
+      <app-link-button to="/" class="mt-8">Browse the catalog</app-link-button>
+    </app-empty-state>
+  } @else {
+    <app-order-list [orders]="orders.orders()" [refreshing]="orders.isLoading()" />
+
+    @if (orders.totalPages() > 1) {
+      <app-pagination
+        [page]="orders.page()"
+        [totalPages]="orders.totalPages()"
+        (pageChange)="orders.goTo($event)"
+      />
+    }
+  }
+</main>

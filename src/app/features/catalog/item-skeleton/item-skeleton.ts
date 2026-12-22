@@ -11,7 +11,6 @@ import { Component } from '@angular/core';
         <div class="mt-4 h-6 w-1/3 animate-pulse rounded bg-slate-100"></div>
       </div>
     </div>
-
   `
 })
 export class ItemSkeleton {}

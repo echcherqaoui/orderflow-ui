@@ -1,0 +1,22 @@
+<main class="mx-auto max-w-xl px-4 py-10 sm:px-6">
+  <app-page-header icon="cube" eyebrow="Orderflow" section="Order" title="Order details">
+    <app-link-button to="/orders" variant="secondary" class="max-sm:self-start">
+      Back to orders
+    </app-link-button>
+  </app-page-header>
+
+  @if (detail.error()) {
+    <app-error-alert
+      title="Unable to load this order"
+      message="The order could not be loaded. It may not exist, or it belongs to another email."
+      (retry)="detail.reload()"
+    />
+  } @else if (detail.order(); as order) {
+    <app-order-detail-card [order]="order" [refreshing]="detail.isLoading()" />
+  } @else {
+    <div aria-busy="true" aria-live="polite">
+      <p class="sr-only" role="status">Loading order…</p>
+      <div aria-hidden="true"><app-order-detail-skeleton /></div>
+    </div>
+  }
+</main>

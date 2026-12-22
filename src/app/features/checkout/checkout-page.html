@@ -6,6 +6,13 @@
   </app-page-header>
 
   @if (stream.status()) {
+    @if (awaitingPayment()) {
+      <app-payment-form
+        [totalCents]="cart.totalCents()"
+        [confirming]="stream.confirming()"
+        (pay)="stream.confirm()"
+      />
+    }
     <app-order-status-card
       [label]="statusLabel()"
       [error]="stream.error()"

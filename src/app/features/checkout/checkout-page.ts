@@ -13,6 +13,7 @@ import { ORDER_STATUS_LABELS } from '@features/checkout/order-status-labels';
 import { OrderStreamService } from '@features/checkout/order-stream.service';
 import { OrderSummary } from '@features/checkout/order-summary/order-summary';
 import { PlaceOrder } from '@features/checkout/place-order/place-order';
+import { PaymentForm } from './payment-form/payment-form';
 
 @Component({
   selector: 'app-checkout-page',
@@ -25,6 +26,7 @@ import { PlaceOrder } from '@features/checkout/place-order/place-order';
     DetailRow,
     StatusDot,
     ExpiryCountdown,
+    PaymentForm,
   ],
   templateUrl: './checkout-page.html',
 })
@@ -38,6 +40,14 @@ export class CheckoutPage {
   protected readonly statusLabel = computed(() => {
     const status = this.stream.status();
     return status ? (ORDER_STATUS_LABELS[status] ?? status) : '';
+  });
+
+  protected readonly awaitingPayment = computed(() => {
+    const status = this.stream.status();
+    return (
+      !!this.stream.clientSecret() &&
+      (status === 'PAYMENT_READY' || status === 'PAYMENT_SESSION_ACTIVE')
+    );
   });
 
   constructor() {

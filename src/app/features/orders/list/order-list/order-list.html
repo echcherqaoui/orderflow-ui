@@ -1,0 +1,17 @@
+<div class="mb-3 flex items-baseline justify-between">
+  <p class="text-sm text-slate-500" aria-live="polite">
+    {{ orders().length }} {{ orders().length === 1 ? 'order' : 'orders' }}
+  </p>
+  @if (refreshing()) {
+    <span class="inline-flex items-center gap-1.5 text-xs text-slate-400">
+      <app-spinner class="size-3.5" />
+      Updating
+    </span>
+  }
+</div>
+
+<ul class="space-y-3" [attr.aria-busy]="refreshing() ? 'true' : null">
+  @for (order of orders(); track order.id) {
+    <li><app-order-card [order]="order" /></li>
+  }
+</ul>

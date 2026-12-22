@@ -1,0 +1,18 @@
+<div class="flex items-center justify-between">
+  <h2 class="text-sm font-semibold text-slate-900">Items</h2>
+  <span class="text-xs text-slate-500">
+    {{ itemIds().length }} {{ itemIds().length === 1 ? 'item' : 'items' }}
+  </span>
+</div>
+<ol class="mt-3 divide-y divide-slate-200/80 text-sm">
+  @for (itemId of itemIds(); track itemId; let i = $index) {
+    <li class="flex items-center gap-3 py-2.5">
+      <span
+        class="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-medium tabular-nums text-slate-600"
+      >
+        {{ i + 1 }}
+      </span>
+      <span class="break-all font-mono text-xs text-slate-600">{{ itemId }}</span>
+    </li>
+  }
+</ol>
