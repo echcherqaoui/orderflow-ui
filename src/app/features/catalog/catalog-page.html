@@ -26,6 +26,7 @@
       message="New catalog items will appear here once published."
     />
   } @else {
+    
     <app-item-grid [items]="catalog.items()" (add)="cart.add($event)" />
     @if (catalog.totalPages() > 1) {
       <app-pagination
