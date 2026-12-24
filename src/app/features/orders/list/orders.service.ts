@@ -18,7 +18,7 @@ export class OrdersService {
   readonly page = this._page.asReadonly();
   readonly orders = computed(() => (this.resource.hasValue() ? this.resource.value().content : []));
   readonly totalPages = computed(() =>
-    this.resource.hasValue() ? this.resource.value().totalPages : 0,
+    this.resource.hasValue() ? this.resource.value().page.totalPages : 0,
   );
   readonly isLoading = this.resource.isLoading;
   readonly error = this.resource.error;

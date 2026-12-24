@@ -1,18 +1,76 @@
 <div class="flex items-center justify-between">
   <h2 class="text-sm font-semibold text-slate-900">Items</h2>
-  <span class="text-xs text-slate-500">
+  <span class="text-xs tabular-nums text-slate-500">
     {{ itemIds().length }} {{ itemIds().length === 1 ? 'item' : 'items' }}
   </span>
 </div>
-<ol class="mt-3 divide-y divide-slate-200/80 text-sm">
-  @for (itemId of itemIds(); track itemId; let i = $index) {
-    <li class="flex items-center gap-3 py-2.5">
-      <span
-        class="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-medium tabular-nums text-slate-600"
+
+@if (orderDetail.itemsError()) {
+  <div
+    role="alert"
+    class="mt-3 flex items-center justify-between gap-3 rounded-lg bg-red-50/70 px-3 py-2 ring-1 ring-inset ring-red-600/10"
+  >
+    <p class="flex items-center gap-2 text-sm text-red-700">
+      <svg
+        class="h-4 w-4 shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
       >
-        {{ i + 1 }}
-      </span>
-      <span class="break-all font-mono text-xs text-slate-600">{{ itemId }}</span>
-    </li>
-  }
-</ol>
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+        <path d="M10.3 3.6 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z" />
+      </svg>
+      <span>Couldn't load item details.</span>
+    </p>
+    <button
+      type="button"
+      (click)="orderDetail.reloadItems()"
+      class="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-700 transition hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-600/30"
+    >
+      Retry
+    </button>
+  </div>
+}
+
+@if (itemIds().length === 0) {
+  <p class="mt-3 text-sm text-slate-500">No items recorded for this order.</p>
+} @else {
+  <ol
+    class="mt-3 divide-y divide-slate-200/80 text-sm"
+    [attr.aria-busy]="orderDetail.itemsLoading() ? 'true' : null"
+  >
+    @for (itemId of itemIds(); track $index) {
+      @let item = itemsById().get(itemId);
+      <li class="flex items-center gap-3 py-2.5">
+        <span
+          class="grid size-6 shrink-0 place-items-center rounded-full bg-slate-100 text-[11px] font-medium tabular-nums text-slate-600"
+        >
+          {{ $index + 1 }}
+        </span>
+
+        @if (item) {
+          <span class="min-w-0 flex-1 truncate text-slate-900" [title]="item.name">
+            {{ item.name }}
+          </span>
+          <span class="shrink-0 tabular-nums text-slate-600">
+            {{ item.priceCents | money }}
+          </span>
+        } @else if (orderDetail.itemsLoading()) {
+          <span class="sr-only">Loading item…</span>
+          <span class="h-3.5 w-40 max-w-full animate-pulse rounded bg-slate-200" aria-hidden="true"></span>
+          <span class="ml-auto h-3.5 w-14 shrink-0 animate-pulse rounded bg-slate-100" aria-hidden="true"></span>
+        } @else {
+          <span class="min-w-0 flex-1 truncate font-mono text-xs text-slate-500" [title]="itemId">
+            {{ itemId }}
+          </span>
+          <span class="shrink-0 text-xs text-slate-400">Unavailable</span>
+        }
+      </li>
+    }
+  </ol>
+}

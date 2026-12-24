@@ -22,7 +22,6 @@
         order().totalAmountCents | money
       }}</span>
     </app-detail-row>
-    <app-detail-row label="Items">{{ order().itemIds.length }}</app-detail-row>
     <app-detail-row label="Saga step">{{ humanize(order().currentSagaStep) }}</app-detail-row>
     @if (order().refundStatus; as refund) {
       <app-detail-row label="Refund">{{ humanize(refund) }}</app-detail-row>
@@ -32,9 +31,6 @@
     }
     <app-detail-row label="Created">
       <time [attr.datetime]="order().createdAt">{{ order().createdAt | date: 'medium' }}</time>
-    </app-detail-row>
-    <app-detail-row label="Updated">
-      <time [attr.datetime]="order().updatedAt">{{ order().updatedAt | date: 'medium' }}</time>
     </app-detail-row>
   </div>
 

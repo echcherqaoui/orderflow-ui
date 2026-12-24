@@ -6,11 +6,12 @@ import { CatalogItem } from '@app/shared/models/catalog-item';
 
 const EMPTY_PAGE: PagedModel<CatalogItem> = {
   content: [],
-
-  totalElements: 0,
-  totalPages: 0,
-  number: 0,
-  size: 0,
+  page: {
+    totalElements: 0,
+    totalPages: 0,
+    number: 0,
+    size: 0,
+  },
 };
 
 @Service()
@@ -30,7 +31,7 @@ export class CatalogService {
   readonly page = this._page.asReadonly();
 
   readonly items = computed(() => this.resource.value().content);
-  readonly totalPages = computed(() => this.resource.value().totalPages);
+  readonly totalPages = computed(() => this.resource.value().page.totalPages);
 
   readonly isLoading = this.resource.isLoading;
   readonly error = this.resource.error;
