@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, signal } from '@angular/core';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import { finalize } from 'rxjs';
-import { API_BASE_URL } from '@src/app/core/http/api-base-url';
+
+import { API_BASE_URL } from '@app/core/http/api-base-url';
+import { CartStore } from '@features/cart/cart.store';
 
 export type SagaStatus =
   | 'ORDER_CREATED'
@@ -17,13 +19,13 @@ export type SagaStatus =
   | 'ORDER_FAILED_OUT_OF_STOCK_REFUNDED'
   | 'ORDER_FAILED_REFUND_FAILED';
 
-const TERMINAL: SagaStatus[] = [
+const TERMINAL: ReadonlySet<SagaStatus> = new Set<SagaStatus>([
   'ORDER_CONFIRMED',
   'PAYMENT_FAILED',
   'ORDER_CANCELLED',
   'ORDER_FAILED_OUT_OF_STOCK_REFUNDED',
   'ORDER_FAILED_REFUND_FAILED',
-];
+]);
 
 interface OrderEvent {
   status: SagaStatus;
@@ -35,113 +37,165 @@ interface OrderEvent {
   message?: string;
 }
 
+interface StreamState {
+  status: SagaStatus | null;
+  orderId: string | null;
+  paymentIntentId: string | null;
+  clientSecret: string | null;
+  expiresAt: number | null;
+  detail: string | null;
+  error: string | null;
+  connectionLost: boolean;
+  submitting: boolean;
+  confirming: boolean;
+}
+
+const INITIAL_STATE: StreamState = {
+  status: null,
+  orderId: null,
+  paymentIntentId: null,
+  clientSecret: null,
+  expiresAt: null,
+  detail: null,
+  error: null,
+  connectionLost: false,
+  submitting: false,
+  confirming: false,
+};
+
 class StreamStopped extends Error {}
 
 @Service()
 export class OrderStreamService {
-  readonly status = signal<SagaStatus | null>(null);
-  readonly orderId = signal<string | null>(null);
-  readonly paymentIntentId = signal<string | null>(null);
-  readonly clientSecret = signal<string | null>(null);
-  readonly expiresAt = signal<number | null>(null);
-  readonly detail = signal<string | null>(null);
-  readonly error = signal<string | null>(null);
-  readonly connectionLost = signal(false);
-  readonly submitting = signal(false);
-  readonly confirming = signal(false);
-  readonly terminal = computed(() => {
-    const s = this.status();
-    return s !== null && TERMINAL.includes(s);
-  });
-
   private readonly baseUrl = inject(API_BASE_URL);
   private readonly http = inject(HttpClient);
-  private ctrl?: AbortController;
+  private readonly cart = inject(CartStore);
 
-  async start(body: { cartId: string; userId: string; itemIds: string[] }) {
-    if (this.submitting()) return; // second guard against double-click
+  private readonly state = signal(INITIAL_STATE);
+  private ctrl?: AbortController;
+  private orderedIds: string[] = [];
+
+  readonly status = this.select('status');
+  readonly orderId = this.select('orderId');
+  readonly paymentIntentId = this.select('paymentIntentId');
+  readonly clientSecret = this.select('clientSecret');
+  readonly expiresAt = this.select('expiresAt');
+  readonly detail = this.select('detail');
+  readonly error = this.select('error');
+  readonly connectionLost = this.select('connectionLost');
+  readonly submitting = this.select('submitting');
+  readonly confirming = this.select('confirming');
+  readonly terminal = computed(() => {
+    const status = this.status();
+    return status !== null && TERMINAL.has(status);
+  });
+
+  async start(body: { cartId: string; userId: string; itemIds: string[] }): Promise<void> {
+    if (this.submitting()) return; // double-click guard
+
     this.reset();
-    this.ctrl = new AbortController();
-    this.submitting.set(true);
+    this.orderedIds = [...body.itemIds];
+    const ctrl = (this.ctrl = new AbortController());
+    this.patch({ submitting: true });
 
     try {
       await fetchEventSource(`${this.baseUrl}/api/v1/orders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-        signal: this.ctrl.signal,
-        openWhenHidden: true, // don't close/reopen on tab switch
+        signal: ctrl.signal,
+        openWhenHidden: true, // don't reopen (and re-POST) on tab switch
         onopen: async (res) => {
-          if (!res.ok) {
-            // reservation failed, duplicate cart, validation...
-            const err = await res.json().catch(() => null);
-            throw new StreamStopped(err?.message ?? `Request failed (${res.status})`);
-          }
+          if (res.ok) return;
+          const err = await res.json().catch(() => null);
+          // 4xx = rejected, so the next try needs a new ID
+          if (res.status >= 400 && res.status < 500) this.cart.newAttempt();
+          throw new StreamStopped(err?.message ?? `Request failed (${res.status})`);
         },
         onmessage: (ev) => {
-          if (ev.event === 'order-status') this.apply(JSON.parse(ev.data) as OrderEvent);
+          if (ctrl.signal.aborted || ev.event !== 'order-status') return;
+          this.apply(JSON.parse(ev.data) as OrderEvent);
         },
         onclose: () => {
           throw new StreamStopped();
         },
         onerror: (e) => {
-          throw e;
+          throw e; // never auto-retry a POST
         },
       });
     } catch (e) {
-      if (this.terminal()) return;
+      if (ctrl.signal.aborted || this.terminal()) return;
+
       if (this.status() === null) {
-        this.error.set(e instanceof Error && e.message ? e.message : 'Could not create the order.');
+        const message = e instanceof StreamStopped && e.message;
+        this.patch({ error: message || 'Could not create the order.' });
       } else {
-        this.connectionLost.set(true); // order exists, UI must poll GET /orders/{id}
+        this.patch({ connectionLost: true });
       }
     } finally {
-      this.submitting.set(false);
+      // an older call must not unlock a newer one
+      if (this.ctrl === ctrl) this.patch({ submitting: false });
     }
   }
 
-  /** Mock payment: sends the intent id + secret received over SSE. The saga pushes the next status on the open stream. */
+  /** Mock payment. The next status arrives on the open stream. */
   confirm(paymentMethod = 'pm_card_PAYPAL'): void {
-  const paymentIntentId = this.paymentIntentId();
-  const clientSecret = this.clientSecret();
-  if (!paymentIntentId || !clientSecret || this.confirming()) return;
+    const paymentIntentId = this.paymentIntentId();
+    const clientSecret = this.clientSecret();
+    if (!paymentIntentId || !clientSecret || this.confirming()) return;
 
-  this.confirming.set(true);
-  this.error.set(null);
+    this.patch({ confirming: true, error: null });
 
-  this.http
-    .post(`/mock-stripe/payment_intents/${paymentIntentId}/confirm`, {
-      clientSecret,
-      paymentMethod,
-    })
-    .pipe(finalize(() => this.confirming.set(false)))
-    .subscribe({
-      error: () => this.error.set('Payment could not be submitted. Try again.'),
-    });
-}
-  cancel() {
+    this.http
+      .post(`/mock-stripe/payment_intents/${paymentIntentId}/confirm`, {
+        clientSecret,
+        paymentMethod,
+      })
+      .pipe(finalize(() => this.patch({ confirming: false })))
+      .subscribe({
+        error: () => this.patch({ error: 'Payment could not be submitted. Try again.' }),
+      });
+  }
+
+  cancel(): void {
     this.ctrl?.abort();
+    this.patch({ submitting: false });
   }
 
-  private apply(ev: OrderEvent) {
-    if (this.terminal()) return; // events can arrive out of order, terminal is final
-    this.status.set(ev.status);
-    if (ev.orderId) this.orderId.set(ev.orderId);
-    if (ev.paymentIntentId) this.paymentIntentId.set(ev.paymentIntentId);
-    if (ev.clientSecret) this.clientSecret.set(ev.clientSecret);
-    if (ev.expiresAt) this.expiresAt.set(ev.expiresAt);
-    this.detail.set(ev.reason ?? ev.message ?? null);
+  reset(): void {
+    this.ctrl?.abort();
+    this.state.set(INITIAL_STATE);
   }
 
-  public reset() {
-    this.status.set(null);
-    this.orderId.set(null);
-    this.paymentIntentId.set(null);
-    this.clientSecret.set(null);
-    this.expiresAt.set(null);
-    this.detail.set(null);
-    this.error.set(null);
-    this.connectionLost.set(false);
-    this.confirming.set(false);
+  private apply(ev: OrderEvent): void {
+    if (this.terminal()) return; // terminal is final
+
+    this.patch({
+      status: ev.status,
+      detail: ev.reason ?? ev.message ?? null,
+      ...(ev.orderId && { orderId: ev.orderId }),
+      ...(ev.paymentIntentId && { paymentIntentId: ev.paymentIntentId }),
+      ...(ev.clientSecret && { clientSecret: ev.clientSecret }),
+      ...(ev.expiresAt && { expiresAt: ev.expiresAt }),
+    });
+
+    if (this.terminal()) this.finish(ev.status);
+  }
+
+  private finish(status: SagaStatus): void {
+    // remove only what was paid for
+    if (status === 'ORDER_CONFIRMED') {
+      this.orderedIds.forEach((id) => this.cart.remove(id));
+    }
+    this.cart.newAttempt();
+    this.cancel();
+  }
+
+  private patch(changes: Partial<StreamState>): void {
+    this.state.update((state) => ({ ...state, ...changes }));
+  }
+
+  private select<K extends keyof StreamState>(key: K) {
+    return computed(() => this.state()[key]);
   }
 }
