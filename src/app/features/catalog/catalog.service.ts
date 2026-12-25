@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { OnInit, Service, computed, signal } from '@angular/core';
+import { Service, computed, signal } from '@angular/core';
 
 import { PagedModel } from '@app/shared/models/paged-model';
 import { CatalogItem } from '@app/shared/models/catalog-item';
