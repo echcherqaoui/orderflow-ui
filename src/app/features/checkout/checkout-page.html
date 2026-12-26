@@ -23,18 +23,20 @@
           ><span class="font-mono">#{{ id }}</span></app-detail-row
         >
       }
-      @if (stream.expiresAt(); as expiresAt) {
-        <app-detail-row label="Expires"
-          ><app-expiry-countdown [expiresAt]="expiresAt"
-        /></app-detail-row>
+      @if (!stream.terminal() && stream.expiresAt(); as expiresAt) {
+        <app-detail-row label="Expires">
+          <app-expiry-countdown [expiresAt]="expiresAt" />
+        </app-detail-row>
       }
-      @if (stream.clientSecret()) {
+      @if (!stream.terminal() && stream.clientSecret()) {
         <app-detail-row label="Payment"><app-status-dot /> Ready to confirm</app-detail-row>
       }
-      <app-detail-row label="Live updates">
-        <app-status-dot [tone]="stream.connectionLost() ? 'warn' : 'ok'" />
-        {{ stream.connectionLost() ? 'Disconnected' : 'Connected' }}
-      </app-detail-row>
+      @if (!stream.terminal()) {
+        <app-detail-row label="Live updates">
+          <app-status-dot [tone]="stream.connectionLost() ? 'warn' : 'ok'" />
+          {{ stream.connectionLost() ? 'Disconnected' : 'Connected' }}
+        </app-detail-row>
+      }
     </app-order-status-card>
   } @else {
     <div class="space-y-4">

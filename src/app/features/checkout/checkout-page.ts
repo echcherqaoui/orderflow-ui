@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 
 import { EmailStore } from '@app/core/auth/email.store';
 import { DetailRow } from '@app/shared/ui/detail-row/detail-row';
@@ -13,7 +13,7 @@ import { ORDER_STATUS_LABELS } from '@features/checkout/order-status-labels';
 import { OrderStreamService } from '@features/checkout/order-stream.service';
 import { OrderSummary } from '@features/checkout/order-summary/order-summary';
 import { PlaceOrder } from '@features/checkout/place-order/place-order';
-import { PaymentForm } from './payment-form/payment-form';
+import { PaymentForm } from '@features/checkout/payment-form/payment-form';
 
 @Component({
   selector: 'app-checkout-page',
@@ -51,13 +51,10 @@ export class CheckoutPage {
   });
 
   constructor() {
-    // same condition as before: reset only on a non-terminal error
-    if (!this.stream.terminal() && this.stream.error()) this.stream.reset();
+    const finished = this.stream.terminal();
+    const rejected = this.stream.status() === null && !!this.stream.error();
 
-    effect(() => {
-      if (this.stream.status() === 'ORDER_CONFIRMED') this.cart.clear();
-      else if (this.stream.terminal() || this.stream.error()) this.cart.newAttempt();
-    });
+    if (finished || rejected) this.stream.reset();
   }
 
   protected submit() {
