@@ -90,6 +90,20 @@ export class OrderStreamService {
     return status !== null && TERMINAL.has(status);
   });
 
+  private toUserMessage(status: number, err: { code?: string; message?: string } | null): string {
+    if (err?.code === 'ITEM_409') {
+      const names = this.cart
+        .items()
+        .filter((item) => err.message?.includes(item.id))
+        .map((item) => item.name);
+
+      const list = names.length ? names.map((name) => `• ${name}`).join('\n') : '• Some items';
+      return `Already owned or awaiting payment:\n${list}\nRemove them from your cart to continue.`;
+    }
+
+    return err?.message ?? `Request failed (${status})`;
+  }
+
   async start(body: { cartId: string; userId: string; itemIds: string[] }): Promise<void> {
     if (this.submitting()) return; // double-click guard
 
@@ -110,7 +124,7 @@ export class OrderStreamService {
           const err = await res.json().catch(() => null);
           // 4xx = rejected, so the next try needs a new ID
           if (res.status >= 400 && res.status < 500) this.cart.newAttempt();
-          throw new StreamStopped(err?.message ?? `Request failed (${res.status})`);
+          throw new StreamStopped(this.toUserMessage(res.status, err));
         },
         onmessage: (ev) => {
           if (ctrl.signal.aborted || ev.event !== 'order-status') return;
@@ -150,10 +164,9 @@ export class OrderStreamService {
       .post(`/mock-stripe/payment_intents/${paymentIntentId}/confirm`, {
         clientSecret,
         paymentMethod,
-      })
-      .pipe(finalize(() => this.patch({ confirming: false })))
-      .subscribe({
-        error: () => this.patch({ error: 'Payment could not be submitted. Try again.' }),
+      }).subscribe({
+        error: () =>
+          this.patch({ confirming: false, error: 'Payment could not be submitted. Try again.' }),
       });
   }
 
@@ -184,9 +197,8 @@ export class OrderStreamService {
 
   private finish(status: SagaStatus): void {
     // remove only what was paid for
-    if (status === 'ORDER_CONFIRMED') {
-      this.orderedIds.forEach((id) => this.cart.remove(id));
-    }
+    if (status === 'ORDER_CONFIRMED') this.orderedIds.forEach((id) => this.cart.remove(id));
+
     this.cart.newAttempt();
     this.cancel();
   }
