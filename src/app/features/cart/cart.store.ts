@@ -16,6 +16,8 @@ export class CartStore {
   private readonly saved = this.load();
 
   private readonly _items = signal<CatalogItem[]>(this.saved?.items ?? []);
+  readonly pendingOrderId = signal<string | null>(null);
+
   readonly items = this._items.asReadonly();
   readonly count = computed(() => this._items().length);
   readonly totalCents = computed(() => this._items().reduce((s, i) => s + i.priceCents, 0));
@@ -35,11 +37,12 @@ export class CartStore {
   }
 
   add(item: CatalogItem) {
-    if (!item.available || this._items().some((i) => i.id === item.id)) return;
+    if (this.pendingOrderId() || !item.available || this._items().some((i) => i.id === item.id)) return;
     this._items.update((list) => [...list, item]);
   }
 
   remove(id: string) {
+    if (this.pendingOrderId()) return;
     this._items.update((list) => list.filter((i) => i.id !== id));
   }
 

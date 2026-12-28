@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Service, signal } from '@angular/core';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import { finalize } from 'rxjs';
 
 import { API_BASE_URL } from '@app/core/http/api-base-url';
 import { CartStore } from '@features/cart/cart.store';
@@ -164,7 +163,8 @@ export class OrderStreamService {
       .post(`/mock-stripe/payment_intents/${paymentIntentId}/confirm`, {
         clientSecret,
         paymentMethod,
-      }).subscribe({
+      })
+      .subscribe({
         error: () =>
           this.patch({ confirming: false, error: 'Payment could not be submitted. Try again.' }),
       });
@@ -192,10 +192,14 @@ export class OrderStreamService {
       ...(ev.expiresAt && { expiresAt: ev.expiresAt }),
     });
 
+    if (ev.orderId) this.cart.pendingOrderId.set(ev.orderId);
+
     if (this.terminal()) this.finish(ev.status);
   }
 
   private finish(status: SagaStatus): void {
+    this.cart.pendingOrderId.set(null);
+
     // remove only what was paid for
     if (status === 'ORDER_CONFIRMED') this.orderedIds.forEach((id) => this.cart.remove(id));
 
