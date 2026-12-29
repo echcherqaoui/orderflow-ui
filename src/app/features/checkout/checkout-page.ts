@@ -35,7 +35,9 @@ export class CheckoutPage {
   protected readonly stream = inject(OrderStreamService);
   protected readonly email = inject(EmailStore).email;
 
-  protected readonly canSubmit = computed(() => this.cart.count() > 0 && !this.stream.submitting());
+  protected readonly canSubmit = computed(
+    () => this.cart.count() > 0 && !this.stream.submitting() && !this.cart.pendingOrderId(),
+  );
 
   protected readonly statusLabel = computed(() => {
     const status = this.stream.status();
@@ -49,12 +51,12 @@ export class CheckoutPage {
       (status === 'PAYMENT_READY' || status === 'PAYMENT_SESSION_ACTIVE')
     );
   });
-
+  
   constructor() {
     const finished = this.stream.terminal();
     const rejected = this.stream.status() === null && !!this.stream.error();
 
-    if (finished || rejected) this.stream.reset();
+    (finished || rejected) && this.stream.reset();
   }
 
   protected submit() {
